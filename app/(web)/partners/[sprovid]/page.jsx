@@ -14,6 +14,7 @@ import {
 } from "@/lib/api";
 import StarRating from "@/app/component/salon/StarRating";
 import PushNotificationCard from "@/app/component/salon/PushNotificationCard";
+import YouTubeShowcase from "@/app/component/salon/YouTubeShowcase";
 
 const CART_STORAGE_KEY = "saty_salon_booking_cart";
 
@@ -53,6 +54,22 @@ export default function PartnerDetailPage() {
   const [bookingError, setBookingError] = useState("");
   const [createdAppointment, setCreatedAppointment] = useState(null);
   const [checkoutKey, setCheckoutKey] = useState("");
+  const [mobileCartOpen, setMobileCartOpen] = useState(false);
+
+  // Prevent background scrolling & support Escape close while mobile Cart modal is open
+  useEffect(() => {
+    if (!mobileCartOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e) => {
+      if (e.key === "Escape") setMobileCartOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileCartOpen]);
 
   useEffect(() => {
     getSessionCookies().then(setSession).catch(() => {});
@@ -413,7 +430,7 @@ export default function PartnerDetailPage() {
     partner.isOnline && partner.isActive && partner.approvalStatus === "approved";
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 sm:pt-8 pb-28 lg:pb-8">
       <Link
         href="/partners"
         className="text-sm text-stone-500 hover:text-[#B84A62] inline-flex items-center gap-1 mb-4"
@@ -577,9 +594,13 @@ export default function PartnerDetailPage() {
                 </p>
               </div>
               {selectedItems.length > 0 && (
-                <span className="px-3 py-1 rounded-full bg-[#FAF0F2] text-[#B84A62] text-xs font-bold border border-rose-200">
-                  {selectedItems.length} selected ({summary.totalQty} qty)
-                </span>
+                <button
+                  type="button"
+                  onClick={() => setMobileCartOpen(true)}
+                  className="lg:pointer-events-none px-3 py-1 rounded-full bg-[#FAF0F2] text-[#B84A62] text-xs font-bold border border-rose-200 cursor-pointer"
+                >
+                  🛒 {selectedItems.length} selected ({summary.totalQty} qty)
+                </button>
               )}
             </div>
 
@@ -700,6 +721,12 @@ export default function PartnerDetailPage() {
             )}
           </section>
 
+          {/* YOUTUBE VIDEO SHOWCASE */}
+          <YouTubeShowcase
+            videos={partner.youtubeVideos}
+            partnerName={displayName}
+          />
+
           {/* REVIEWS */}
           <section>
             <div className="flex items-center justify-between mb-4">
@@ -747,14 +774,46 @@ export default function PartnerDetailPage() {
           </section>
         </div>
 
-        {/* RIGHT 1/3: STICKY MULTI-SERVICE BOOKING SUMMARY */}
-        <aside className="lg:sticky lg:top-20 bg-white rounded-3xl border border-[#EDE4E0] shadow-sm p-6 space-y-4">
-          <div>
-            <h2 className="text-lg font-bold text-[#1E1617]">Booking Summary</h2>
-            <p className="text-xs text-stone-500">
-              Combine multiple services from {displayName} in one order
-            </p>
-          </div>
+        {/* RIGHT 1/3: STICKY SIDEBAR ON DESKTOP, RESPONSIVE MODAL POPUP ON MOBILE/TABLET */}
+        <div
+          onClick={(e) => {
+            if (mobileCartOpen && e.target === e.currentTarget) {
+              setMobileCartOpen(false);
+            }
+          }}
+          className={
+            mobileCartOpen
+              ? "fixed inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center p-0 sm:p-4 lg:static lg:inset-auto lg:z-auto lg:block lg:bg-transparent lg:backdrop-blur-none lg:p-0"
+              : "hidden lg:block"
+          }
+        >
+          <aside className="w-full sm:max-w-lg max-h-[90dvh] sm:max-h-[85vh] overflow-y-auto overflow-x-hidden bg-white rounded-t-3xl sm:rounded-3xl border border-[#EDE4E0] shadow-2xl lg:shadow-sm lg:sticky lg:top-20 lg:max-w-none lg:max-h-none lg:overflow-visible">
+            {/* Sticky Header on Mobile/Tablet Modal; Normal Header on Desktop */}
+            <div className="sticky top-0 z-10 bg-white border-b border-stone-100 px-5 py-4 sm:px-6 lg:static lg:border-b-0 lg:px-6 lg:pt-6 lg:pb-0 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 className="text-lg font-bold text-[#1E1617] flex items-center gap-2">
+                  <span>Booking Summary</span>
+                  {selectedItems.length > 0 && (
+                    <span className="lg:hidden inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FAF0F2] text-[#B84A62] border border-rose-200">
+                      {summary.totalQty}
+                    </span>
+                  )}
+                </h2>
+                <p className="text-xs text-stone-500 mt-0.5">
+                  Combine multiple services from {displayName} in one order
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileCartOpen(false)}
+                aria-label="Close Order Summary"
+                className="lg:hidden w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 flex items-center justify-center text-lg font-bold shrink-0 transition cursor-pointer"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="p-5 sm:p-6 lg:pt-4 space-y-4">
 
           {!bookable && (
             <div className="p-3.5 rounded-xl bg-stone-100 border border-stone-200 text-xs text-stone-700">
@@ -1191,8 +1250,51 @@ export default function PartnerDetailPage() {
               )}
             </form>
           )}
-        </aside>
+            </div>
+          </aside>
+        </div>
       </div>
+
+      {/* MOBILE / TABLET FLOATING CART BUTTON */}
+      {!mobileCartOpen && (
+        <div className="fixed bottom-4 left-3 right-3 sm:left-6 sm:right-6 z-40 lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileCartOpen(true)}
+            className="w-full max-w-lg mx-auto flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl bg-[#1E1617] hover:bg-stone-900 text-white shadow-2xl border border-white/10 active:scale-[0.99] transition cursor-pointer"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <span className="relative w-10 h-10 rounded-xl bg-[#B84A62] flex items-center justify-center text-lg shrink-0">
+                🛒
+                {selectedItems.length > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-white text-[#B84A62] text-[11px] font-extrabold flex items-center justify-center shadow">
+                    {summary.totalQty}
+                  </span>
+                )}
+              </span>
+              <div className="text-left min-w-0">
+                <div className="text-xs font-bold leading-tight truncate">
+                  {selectedItems.length > 0
+                    ? `${selectedItems.length} ${selectedItems.length === 1 ? "Service" : "Services"} Selected`
+                    : step === "success"
+                    ? "Order Placed!"
+                    : "Your Cart is Empty"}
+                </div>
+                <div className="text-[11px] text-stone-300 truncate">
+                  {selectedItems.length > 0
+                    ? `${formatINR(summary.grandTotal)} • ${summary.totalDuration} min`
+                    : step === "success"
+                    ? "Tap to view order details"
+                    : "Add services to book"}
+                </div>
+              </div>
+            </div>
+            <span className="px-3.5 py-2 rounded-xl bg-[#B84A62] text-white text-xs font-bold shrink-0">
+              {selectedItems.length > 0 ? "View Cart →" : "Open Cart"}
+            </span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }
