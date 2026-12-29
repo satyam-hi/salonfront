@@ -32,7 +32,9 @@ export default function PartnerProfilePage() {
     getSessionCookies().then((s) => {
       setSession(s);
       if (s?.id) {
-        fetch(`${API_BASE}/api/providers/provider/${s.id}`)
+        fetch(`${API_BASE}/api/providers/provider/${s.id}`, {
+          headers: s.token ? { Authorization: `Bearer ${s.token}` } : {},
+        })
           .then((r) => r.json())
           .then((d) => {
             if (d.success && d.provider) {

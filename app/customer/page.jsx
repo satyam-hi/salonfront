@@ -375,6 +375,28 @@ function CustomerDashboardContent() {
                       </Link>
                     </p>
 
+                    {/* Partner Mobile Number — shown ONLY when order status is ASSIGNED, ACCEPTED, or IN_PROGRESS */}
+                    {["ASSIGNED", "ACCEPTED", "IN_PROGRESS"].includes(
+                      String(apt.status || "").toUpperCase()
+                    ) &&
+                      apt.partnerMobile && (
+                        <div className="inline-flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+                          <span className="font-semibold">📞 Partner Mobile:</span>
+                          <a
+                            href={`tel:${apt.partnerMobile}`}
+                            className="font-bold text-emerald-800 hover:underline tracking-wide"
+                          >
+                            {apt.partnerMobile}
+                          </a>
+                          <a
+                            href={`tel:${apt.partnerMobile}`}
+                            className="ml-1 px-2.5 py-0.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition"
+                          >
+                            Call
+                          </a>
+                        </div>
+                      )}
+
                     {/* All included services breakdown */}
                     <div className="rounded-xl bg-[#FAF7F5] border border-[#EDE4E0] p-3 space-y-1.5 text-xs">
                       {items.map((item, idx) => (
